@@ -1,0 +1,125 @@
+plugins {
+    id 'com.android.library'
+}
+
+android {
+    namespace = 'com.impact.unifiedsensorbridge'
+    compileSdk = 34
+
+    defaultConfig {
+        minSdk = 29  // Unity Android 10.0 요구사항에 맞춤
+        targetSdk = 34
+        versionCode = 1
+        versionName = "1.0"
+
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        
+        // Unity 네이티브 라이브러리 최적화
+        ndk {
+            abiFilters 'arm64-v8a' // Quest 3는 ARM64 아키텍처
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled = false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            shrinkResources = false
+            debuggable = false
+        }
+        debug {
+            minifyEnabled = false
+            debuggable = true
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_1_8
+        targetCompatibility = JavaVersion.VERSION_1_8
+    }
+    
+    // Lint 설정 - 에러 감소를 위한 최소 설정
+    lint {
+        abortOnError = false
+        checkReleaseBuilds = false
+    }
+    
+    // Unity & Quest 최적화 설정
+    packagingOptions {
+        pickFirst '**/libc++_shared.so'
+        pickFirst '**/libjsc.so'
+        exclude 'META-INF/DEPENDENCIES'
+        exclude 'META-INF/LICENSE'
+        exclude 'META-INF/LICENSE.txt'
+        exclude 'META-INF/NOTICE'
+        exclude 'META-INF/NOTICE.txt'
+    }
+}
+
+// Polar SDK AAR 활성화
+repositories {
+    flatDir { dirs 'libs' }
+}
+
+configurations.implementation {
+    exclude group: 'org.jetbrains.kotlin', module: 'kotlin-stdlib-jdk7'
+    exclude group: 'org.jetbrains.kotlin', module: 'kotlin-stdlib-jdk8'
+}
+
+dependencies {
+    // Polar SDK는 Unity에서 별도 처리 - 현재는 안정된 빌드 우선
+    implementation 'androidx.appcompat:appcompat:1.6.1'
+    implementation 'com.google.android.material:material:1.9.0'
+    implementation 'androidx.core:core:1.12.0'
+    
+    // Android BLE 및 기본 라이브러리들
+    implementation 'androidx.activity:activity:1.8.2'
+    implementation 'androidx.fragment:fragment:1.6.2'
+    
+    // 순수 라이브러리 - 외부 의존성 없음
+    // RxJava는 필요시에만 사용 (현재는 표준 Java만 사용)
+    
+    // JSON 처리
+    implementation 'com.google.code.gson:gson:2.10.1'
+    
+    // 차트 라이브러리
+    implementation 'com.github.PhilJay:MPAndroidChart:v3.1.0'
+    
+    // 수학 연산 및 데이터 처리 (선택적)
+    implementation 'org.apache.commons:commons-math3:3.6.1'
+
+    testImplementation 'junit:junit:4.13.2'
+    androidTestImplementation 'androidx.test.ext:junit:1.1.5'
+    androidTestImplementation 'androidx.test.espresso:espresso-core:3.5.1'
+}
+
+// -----------------------------------------------------------------------------
+// Unity integration: after building the release AAR, copy it into the Unity
+// project so you don't have to do it manually.
+//
+// Default destination is set in gradle.properties (unityAarDir). You can also
+// override it with an environment variable UNITY_AAR_DIR.
+// -----------------------------------------------------------------------------
+def unityAarDir = (project.findProperty('unityAarDir') ?: System.getenv('UNITY_AAR_DIR')
+        ?: 'C:/Users/Impact/Unity_Hyusim4/Assets/Plugins/Android').toString()
+
+tasks.register('copyReleaseAarToUnity', Copy) {
+    from("${buildDir}/outputs/aar") {
+        include 'app-release.aar'
+    }
+    into(unityAarDir)
+
+    // Keep Unity plugin filename stable.
+    rename { String fileName ->
+        fileName == 'app-release.aar' ? 'UnifiedSensorBridge_PureRaw.aar' : fileName
+    }
+
+    doFirst {
+        println("[UnifiedSensorBridge] Copying AAR to Unity: ${unityAarDir}")
+    }
+}
+
+// Ensure the copy runs every time you build release (wire lazily; task is created by Android plugin).
+tasks.matching { it.name == 'assembleRelease' }.configureEach {
+    finalizedBy 'copyReleaseAarToUnity'
+}
