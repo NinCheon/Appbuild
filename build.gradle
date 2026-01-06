@@ -1,0 +1,20 @@
+// Top-level build file where you can add configuration options common to all sub-projects/modules.
+plugins {
+    id 'com.android.library' version '8.2.0' apply false
+}
+
+// 모든 서브프로젝트에 공통 설정 적용
+allprojects {
+    // Android SDK 경로 강제 설정
+    ext {
+        androidSdkDir = System.getenv('ANDROID_HOME') ?: 'C:\\Users\\Impact\\AppData\\Local\\Android\\Sdk'
+    }
+    
+    // 공통 repositories 설정
+    repositories {
+        google()
+        mavenCentral()
+        maven { url = uri('https://jitpack.io') }
+    }
+
+}
