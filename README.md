@@ -116,7 +116,7 @@ adb shell am start -n com.impact.appbuild/.MainActivity
 ### Pull logs
 
 ```powershell
-adb shell ls -t /sdcard/Android/data/com.impact.appbuild/files/Logs | head
+adb shell "ls -t /sdcard/Android/data/com.impact.appbuild/files/Logs | head"
 adb pull /sdcard/Android/data/com.impact.appbuild/files/Logs ./pulled_from_phone/Logs
 ```
 
